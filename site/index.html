@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seastrum</title>
-<meta name="claude:search" content="An interactive 3D concert ukulele for beginners. Turn the model, learn its labelled parts, hear G C E A tuning, see finger positions for chords, and play songs along on the ukulele with the current chord and strum pattern highlighted, or learn a song step by step. The instrument floats over a softly blurred photo of a turquoise beach, with a frosted-glass song panel on the right, like a virtual ukulele lesson on the beach.">
+<meta name="claude:search" content="An interactive 3D concert ukulele for beginners. Turn the model, learn its labelled parts, hear G C E A tuning, see finger positions for chords, and play songs along on the ukulele with the current chord and strum pattern highlighted, or learn a song step by step. The instrument floats over an illustrated tropical beach, with a frosted-glass song panel on the right, like a virtual ukulele lesson on the beach.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -12,8 +12,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:16px/1.55 Quicksand,system-ui,sans-serif;overflow-x:clip;background:#0d3b44}
-.bg{position:fixed;inset:0;z-index:0;background:#0d3b44 url("img/beach.jpg") center 58%/cover no-repeat}
-.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,28,34,.5) 0%,rgba(6,28,34,.12) 38%,rgba(6,28,34,.2) 70%,rgba(6,28,34,.55) 100%),linear-gradient(90deg,rgba(6,28,34,.25),rgba(6,28,34,0) 45%,rgba(6,28,34,.35))}
+.bg{position:fixed;inset:0;z-index:0;background:#0d3b44 url("img/beach-art.jpg") center 55%/cover no-repeat}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,28,34,.3) 0%,rgba(6,28,34,0) 30%,rgba(6,28,34,0) 75%,rgba(6,28,34,.3) 100%)}
 h1,h2,h3{font-family:Pacifico,cursive;font-weight:400;line-height:1.2;margin:0;letter-spacing:.01em}
 h3{font-family:Quicksand,sans-serif;font-weight:700}
 button,select,input{font:inherit;color:inherit}
@@ -283,8 +283,8 @@ body .app.collapsed{grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){
  .app{grid-template-columns:minmax(0,1fr);height:auto;padding:10px}
  html,body{height:auto}
- .stage{height:50vh;min-height:320px;position:sticky;top:0;z-index:3;margin:-10px -10px 0;background:#0d3b44 url("img/beach.jpg") center 58%/cover;box-shadow:0 10px 30px rgba(0,20,25,.35)}
- .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,28,34,.5),rgba(6,28,34,.1) 40%,rgba(6,28,34,.45))}
+ .stage{height:50vh;min-height:320px;position:sticky;top:0;z-index:3;margin:-10px -10px 0;background:#0d3b44 url("img/beach-art.jpg") center 55%/cover;box-shadow:0 10px 30px rgba(0,20,25,.35)}
+ .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,28,34,.3),rgba(6,28,34,0) 40%,rgba(6,28,34,.3))}
  .brand{left:12px;top:10px}.brand small{display:none}.brand h1{font-size:26px;gap:10px;max-width:calc(100vw - 190px)}.brand p{display:none}
  .brand h1 img{width:38px}
  .top{right:12px;top:10px}.hud{left:10px;right:10px}
@@ -528,7 +528,7 @@ body .app.collapsed{grid-template-columns:minmax(0,1fr)}
    <p class="tip">Tap a string above to tune only that one and hear its note.</p>
   </div>
   <div class="upd" id="upd" hidden><span id="updT"></span><button class="big" id="updGo">Restart to update</button></div>
-  <p class="credit" id="credit">Beach photo: <a href="https://commons.wikimedia.org/wiki/File:Plage_du_Bourg_St-Anne_(2).jpg">Tournasol7</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blurred and darkened.</p>
+  <p class="credit" id="credit">Background designed by <a href="https://www.magnific.com">Magnific</a>.</p>
  </aside>
 </main>
 

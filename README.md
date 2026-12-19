@@ -27,4 +27,4 @@ The repository must be public for installed apps to see releases without a passw
 
 ## Credits
 
-Beach photo by Tournasol7, CC BY 4.0. Pacifico and Quicksand fonts, SIL Open Font License. three.js, MIT License.
+Background illustration designed by Magnific (www.magnific.com), free licence with attribution. Pacifico and Quicksand fonts, SIL Open Font License. three.js, MIT License.
