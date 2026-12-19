@@ -17,9 +17,11 @@ Learn ukulele by the sea. A 3D ukulele with songs, chords, fingerstyle, karaoke 
 
 ## Releasing an update
 
-1. Change the version in `package.json` (for example `1.0.1`).
-2. Commit, then push a tag with the same version: `git tag v1.0.1 && git push --tags`.
-3. GitHub Actions builds the installer and publishes the release. Installed apps download it and show "Restart to update".
+1. Raise the version in `package.json` (for example `1.0.1`).
+2. Commit and push to `main`.
+3. GitHub Actions builds the installer and publishes release `v1.0.1`. Installed apps download it and show "Restart to update".
+
+Pushes that keep the same version build nothing.
 
 The repository must be public for installed apps to see releases without a password.
 
