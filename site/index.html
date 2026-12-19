@@ -254,6 +254,26 @@ body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
 .tauto[aria-pressed=true]{background:#fff;color:#123}
 .terr{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(255,106,77,.18);border:1px solid rgba(255,150,120,.4)}
 .terr[hidden]{display:none}
+/* playback dock under the model, and the side panel toggle */
+.dock{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 4px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
+.dock[hidden]{display:none}
+.dk{height:44px;min-width:44px;border-radius:99px;border:0;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px;padding:0 12px;white-space:nowrap}
+.dk.rs{width:44px;padding:0;font-size:21px;line-height:1}
+.dk:hover{background:rgba(255,255,255,.24)}
+.dk.play{background:#fff;color:#123;padding:0 18px}
+.dk.play:hover{background:var(--sand)}
+.dkspd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-left:6px;white-space:nowrap}
+.dkspd input{width:92px;accent-color:var(--sand)}
+.dkspd b{min-width:40px}
+.stage{container-type:inline-size}
+@container (max-width:790px){.stage.docked .hud::before{content:"";flex-basis:100%;height:0}.dock{order:-1;margin:0 auto}.stage.docked .kara{bottom:126px}}
+.toprow{display:flex;gap:8px;align-items:center}
+.ptog{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;padding:0}
+.ptog:hover{background:rgba(255,255,255,.2)}
+.ptog svg{transition:transform .25s}
+body .app.collapsed{grid-template-columns:minmax(0,1fr)}
+.app.collapsed .panel{display:none}
+.app.collapsed .ptog svg{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.kbfb.show{animation:none;opacity:1}}
 @media(max-width:900px){
  .app{grid-template-columns:minmax(0,1fr);height:auto;padding:10px}
@@ -268,13 +288,16 @@ body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
  .kara{bottom:104px;padding:8px 12px}#k1{font-size:18px}#k2{font-size:13px}
  .tabs{position:sticky;top:max(50vh,320px);z-index:2;background:rgba(10,38,44,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
  .now{font-size:13px}
+ .ptog{display:none}
+ .app.collapsed .panel{display:flex}
+ .stage.docked .kara{bottom:158px}
 }
 @media(max-width:420px){.hud{gap:6px}.now{padding:8px 10px}.hudr{gap:6px}.chord{grid-template-columns:minmax(0,1fr)}.views button{padding:0 12px}.np .c{font-size:32px}.pat b{font-size:20px}}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
-<main class="app">
+<main class="app" id="app">
  <section class="stage" id="stage">
   <div class="brand"><h1><img src="img/logo.png" alt="">Seastrum</h1><p>Hear each string, see where your fingers go, and play songs on your own ukulele.</p></div>
   <canvas id="cv" aria-label="3D ukulele model. Drag to rotate, tap a string to hear it."></canvas>
@@ -282,12 +305,17 @@ body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
   <p class="load" id="load">Loading the 3D ukulele…</p>
   <div class="top">
    <div class="np" id="np"><span class="arrow" id="npArrow">↓</span><div><div class="c" id="npChord">C</div><div class="n" id="npNext">next: F</div></div></div>
-   <button class="snd" id="snd">Turn sound on</button>
+   <div class="toprow"><button class="snd" id="snd">Turn sound on</button><button class="ptog" id="ptog" aria-expanded="true" aria-label="Hide the side panel" title="Hide the side panel"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </div>
   <div class="kbfb" id="kbfb" aria-live="polite"></div>
   <div class="kara" id="kara" hidden><p id="k1"></p><p id="k2"></p></div>
   <div class="hud">
    <div class="views"><button id="v-front">Front</button><button id="v-angle">Angled</button><button id="v-back">Back</button></div>
+   <div class="dock" id="dock" hidden role="group" aria-label="Playback">
+    <button class="dk play" id="dkPlay">▶ Play</button>
+    <button class="dk rs" id="dkRestart" title="Restart from the beginning" aria-label="Restart from the beginning">↺</button>
+    <label class="dkspd" title="Speed"><input type="range" id="dkSpeed" min="40" max="130" step="5" value="80" aria-label="Speed"><b id="dkSpeedv">80%</b></label>
+   </div>
    <div class="hudr">
     <p class="now" id="now">Drag to turn</p>
     <div class="volw" id="volw">
@@ -503,6 +531,8 @@ body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
 const $=id=>document.getElementById(id);
 // the Seastrum desktop app (Electron) sets window.seastrum; on the website it is absent
 const DESKTOP=!!(window.seastrum&&window.seastrum.desktop);if(DESKTOP)document.body.classList.add('desk');
+// which player the dock under the model controls: 'song', 'fs' (fingerstyle) or null
+const DOCK={kind:null};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const S={kara:true,fs:'pima',fsTag:'',fmode:'play',fspeed:70,floop:false,fstep:0,genre:'',tab:'songs',mode:'play',chord:'C',part:'soundhole',labels:false,song:'twinkle',step:0,speed:80,pat:0,loop:false};
 
@@ -651,7 +681,7 @@ $('partchips').innerHTML=PARTS.map(p=>`<button id="pc-${p.id}">${p.name}</button
 $('chordchips').innerHTML=BEGIN.map(c=>`<button id="cc-${c}">${c}</button>`).join('');
 $('strbtns').innerHTML=STR.map((s,i)=>`<button id="sb-${i}"><b>${s.n}</b><span>${note(s.midi)} · ${Math.round(freq(s.midi))} Hz</span></button>`).join('');
 const TABS=['songs','chords','finger','strings','parts',...(DESKTOP?['tuner']:[])];
-function showTab(t){S.tab=t;if(DESKTOP)tunerTab(t);for(const k of TABS){$('t-'+k).setAttribute('aria-selected',k===t);$('p-'+k).hidden=k!==t;}}
+function showTab(t){S.tab=t;if(DESKTOP)tunerTab(t);setTimeout(dockSync);for(const k of TABS){$('t-'+k).setAttribute('aria-selected',k===t);$('p-'+k).hidden=k!==t;}}
 function selectPart(id){S.part=id;const p=P[id];$('pname').textContent=p.name;$('ptext').textContent=p.text;
  for(const q of PARTS){$('pc-'+q.id).classList.toggle('on',q.id===id);q.el&&q.el.classList.toggle('on',q.id===id);}}
 let shown=null;
@@ -1454,6 +1484,24 @@ if(DESKTOP){tunGauge();tunStrs();
  D.version?.().then(v=>{$('credit').insertAdjacentHTML('beforeend',` · Seastrum ${esc('v'+v)}`);},()=>{});
  D.onUpdate?.(u=>{if(u&&u.state==='ready'){$('updT').textContent=`Seastrum ${u.version||''} is ready.`;$('upd').hidden=false;}});
  $('updGo').addEventListener('click',()=>D.installUpdate?.());}
+
+/* ---------- playback dock under the model (songs and fingerstyles) ---------- */
+// mirrors the Play, Restart and Speed controls of the song or fingerstyle that was last played
+function dockSrc(){return DOCK.kind==='fs'?{play:'fPlay',restart:'fRestart',speed:'fSpeed',tab:'finger'}:{play:'playBtn',restart:'restart',speed:'speed',tab:'songs'};}
+function dockSync(){const src=dockSrc(),playing=!!DOCK.kind&&$(src.play).textContent.includes('❚❚');
+ const show=!!DOCK.kind&&(playing||S.tab===src.tab||$('app').classList.contains('collapsed'));
+ $('dock').hidden=!show;$('stage').classList.toggle('docked',show);if(!show)return;
+ const sp=$(src.speed),d=$('dkSpeed');$('dkPlay').textContent=playing?'❚❚ Pause':'▶ Play';
+ d.min=sp.min;d.max=sp.max;d.step=sp.step;d.value=sp.value;$('dkSpeedv').textContent=sp.value+'%';}
+[['playBtn','song'],['fPlay','fs']].forEach(([id,k])=>new MutationObserver(()=>{if($(id).textContent.includes('❚❚'))DOCK.kind=k;dockSync();}).observe($(id),{childList:true,characterData:true,subtree:true}));
+$('dkPlay').addEventListener('click',()=>$(dockSrc().play).click());
+$('dkRestart').addEventListener('click',()=>$(dockSrc().restart).click());
+$('dkSpeed').addEventListener('input',e=>{const sp=$(dockSrc().speed);sp.value=e.target.value;sp.dispatchEvent(new Event('input'));$('dkSpeedv').textContent=sp.value+'%';});
+$('dkSpeed').addEventListener('change',()=>$(dockSrc().speed).dispatchEvent(new Event('change')));
+['speed','fSpeed'].forEach(id=>$(id).addEventListener('input',()=>setTimeout(dockSync)));
+/* ---------- hide / show the side panel ---------- */
+$('ptog').addEventListener('click',()=>{const c=$('app').classList.toggle('collapsed'),t=c?'Show the side panel':'Hide the side panel';
+ $('ptog').setAttribute('aria-expanded',!c);$('ptog').setAttribute('aria-label',t);$('ptog').title=t;dockSync();});
 
 /* ---------- wiring ---------- */
 for(const k of TABS)$('t-'+k).addEventListener('click',()=>{showTab(k);if(k==='chords')showDots(S.chord);if(k==='finger'){if(S.fmode==='steps')renderFStep();else fsDots();}if(k==='tuner'){stopPlay();$('v-front').click();tunStart();}});
