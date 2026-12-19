@@ -254,6 +254,11 @@ body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
 .tauto[aria-pressed=true]{background:#fff;color:#123}
 .terr{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(255,106,77,.18);border:1px solid rgba(255,150,120,.4)}
 .terr[hidden]{display:none}
+.tmic{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;font-size:15px}
+.tmic select{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.12);padding:0 12px;font-size:14px}
+.tmic select option{color:#123}
+.tlvl{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:8px}
+.tlvl i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7fe0a0,var(--sand));transition:width .08s linear}
 /* playback dock under the model, and the side panel toggle */
 .dock{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 4px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
 .dock[hidden]{display:none}
@@ -509,6 +514,8 @@ body .app.collapsed{grid-template-columns:minmax(0,1fr)}
     <svg viewBox="0 0 300 168" aria-hidden="true" id="tnSvg"></svg>
     <p class="tmsg" id="tnMsg" role="status" aria-live="polite">The microphone is off.</p>
    </div>
+   <div class="tmic"><span>Mic</span><select id="tnMic" aria-label="Microphone"><option value="">Default microphone</option></select></div>
+   <div class="tlvl" title="Microphone level"><i id="tnLvl"></i></div>
    <p class="terr" id="tnErr" hidden></p>
    <div class="strs tstrs" id="tnStrs"></div>
    <div class="trow">
@@ -1407,13 +1414,15 @@ const TUN={on:false,stream:null,src:null,an:null,buf:null,lock:-1,str:-1,cents:0
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 // YIN pitch detection: returns the fundamental in Hz, or null when nothing clear is ringing
 function yin(b,sr){
- let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<.006)return null;
- const maxL=Math.min(Math.ceil(sr/140),b.length>>1),minL=Math.floor(sr/1200),W=b.length-maxL;
+ let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<.0015)return null;
+ const maxL=Math.min(Math.ceil(sr/170),b.length>>1),minL=Math.floor(sr/1200),W=b.length-maxL;
  const d=new Float32Array(maxL+2);d[0]=1;let run=0;
  for(let t=1;t<=maxL+1;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x;}run+=s;d[t]=run?s*t/run:1;}
- let tau=-1;
- for(let t=minL;t<=maxL;t++)if(d[t]<.12){while(t+1<=maxL&&d[t+1]<d[t])t++;tau=t;break;}
- if(tau<0){let best=1;for(let t=minL;t<=maxL;t++)if(d[t]<best){best=d[t];tau=t;}if(best>.25)return null;}
+ // take the first dip that is nearly as deep as the deepest one: noisy, quiet input otherwise reads an octave low
+ let best=1;for(let t=minL;t<=maxL;t++)if(d[t]<best)best=d[t];if(best>.3)return null;
+ const thr=Math.max(.12,best+.1);let tau=-1;
+ for(let t=minL;t<=maxL;t++)if(d[t]<thr){while(t+1<=maxL&&d[t+1]<d[t])t++;tau=t;break;}
+ if(tau<0)return null;
  const a=d[tau-1],c=d[tau+1],den=a+c-2*d[tau];const sh=den?(a-c)/(2*den):0;
  return sr/(tau+(Math.abs(sh)<1?sh:0));}
 const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1];};
@@ -1434,22 +1443,34 @@ function tunLockUI(){STR.forEach((s,i)=>{const b=$('tb-'+i);b.setAttribute('aria
 function tunRef(i){if(i==null||i<0)i=TUN.lock>=0?TUN.lock:TUN.str>=0?TUN.str:0;play(i,0);TUN.refUntil=performance.now()+1900;
  clearTimeout(TUN.refT);if($('tnLoop').checked&&S.tab==='tuner')TUN.refT=setTimeout(()=>tunRef(i),2600);}
 function tunErr(t){$('tnErr').textContent=t||'';$('tnErr').hidden=!t;}
+// microphones: the list fills in once access is given; the choice is remembered
+async function tunMics(){if(!navigator.mediaDevices?.enumerateDevices)return;let list=[];try{list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');}catch(e){}
+ const sel=$('tnMic'),cur=TUN.stream?.getAudioTracks()[0]?.getSettings?.().deviceId||localStorage.getItem('uke-mic')||'';
+ sel.innerHTML=list.length?list.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join(''):'<option value="">Default microphone</option>';
+ if(list.some(d=>d.deviceId===cur))sel.value=cur;}
 async function tunStart(){if(TUN.on)return;const a=audio();if(!a){tunErr('Sound isn\'t available here, so the tuner can\'t listen.');return;}
- tunErr('');$('tnMsg').textContent='Asking for the microphone…';
- try{TUN.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+ tunErr('');$('tnMsg').textContent='Asking for the microphone…';try{if(a.state!=='running')await a.resume();}catch(e){}
+ const want=localStorage.getItem('uke-mic')||'',base={echoCancellation:false,noiseSuppression:false,autoGainControl:true};
+ try{try{TUN.stream=await navigator.mediaDevices.getUserMedia({audio:want?{...base,deviceId:{exact:want}}:base});}
+  catch(e){if(!want||e.name==='NotAllowedError')throw e;localStorage.removeItem('uke-mic');TUN.stream=await navigator.mediaDevices.getUserMedia({audio:base});}}
  catch(e){TUN.stream=null;$('tnMsg').textContent='The microphone is off.';
   tunErr(e&&e.name==='NotFoundError'?'No microphone was found. Plug one in (or check that your headset is connected) and press Start again.':
    e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'The microphone is blocked. On Windows, open Settings › Privacy & security › Microphone, turn on “Let desktop apps access your microphone”, then press Start again.':
    'The microphone could not be opened'+(e&&e.message?': '+e.message:'.'));return;}
  if(S.tab!=='tuner'){TUN.stream.getTracks().forEach(t=>t.stop());TUN.stream=null;return;}
  TUN.src=a.createMediaStreamSource(TUN.stream);TUN.an=a.createAnalyser();TUN.an.fftSize=4096;TUN.buf=new Float32Array(TUN.an.fftSize);
- TUN.src.connect(TUN.an);TUN.on=true;TUN.hist=[];TUN.last=0;
+ TUN.src.connect(TUN.an);TUN.on=true;TUN.hist=[];TUN.last=0;TUN.t0=performance.now();TUN.heard=0;tunMics();
  $('tnStart').textContent='Stop the microphone';$('tnMsg').textContent='Listening… pluck a string.';requestAnimationFrame(tunTick);}
 function tunStop(){clearTimeout(TUN.refT);if(!TUN.on&&!TUN.stream)return;TUN.on=false;
- try{TUN.src&&TUN.src.disconnect();}catch(e){}if(TUN.stream)TUN.stream.getTracks().forEach(t=>t.stop());TUN.stream=TUN.src=TUN.an=null;
+ try{TUN.src&&TUN.src.disconnect();}catch(e){}if(TUN.stream)TUN.stream.getTracks().forEach(t=>t.stop());TUN.stream=TUN.src=TUN.an=null;$('tnLvl').style.width='0';
  $('tnStart').textContent='Start the microphone';$('tnMsg').textContent='The microphone is off.';$('tcard').className='tcard idle';tunLockUI();}
 function tunTick(now){if(!TUN.on)return;requestAnimationFrame(tunTick);
  TUN.an.getFloatTimeDomainData(TUN.buf);
+ {let r=0;const B=TUN.buf;for(let k=0;k<B.length;k+=4)r+=B[k]*B[k];r=Math.sqrt(r/(B.length/4));
+  $('tnLvl').style.width=Math.max(0,Math.min(100,(20*Math.log10(r+1e-9)+60)/50*100)).toFixed(0)+'%';
+  if(r>.002)TUN.heard=now;
+  if(!TUN.heard&&now-TUN.t0>4000&&$('tnErr').hidden)tunErr(`No sound is reaching the tuner from “${TUN.stream?.getAudioTracks()[0]?.label||'this microphone'}”. Pick another microphone above. If none works, check Windows Settings › System › Sound › Input (the level should move when you speak) and Settings › Privacy & security › Microphone.`);
+  else if(TUN.heard&&!$('tnErr').hidden&&$('tnErr').textContent.startsWith('No sound'))tunErr('');}
  const f=now<TUN.refUntil?null:yin(TUN.buf,ac.sampleRate);const card=$('tcard');
  if(f&&f>120&&f<1300){
   if(TUN.hist.length&&Math.abs(12*Math.log2(f/med(TUN.hist)))>.6)TUN.hist=[];
@@ -1476,6 +1497,8 @@ function tunerTab(t){if(t!=='tuner'){tunStop();return;}}
 if(DESKTOP){tunGauge();tunStrs();
  $('t-tuner').hidden=false;
  $('tnStart').addEventListener('click',()=>TUN.on?tunStop():tunStart());
+ $('tnMic').addEventListener('change',e=>{try{localStorage.setItem('uke-mic',e.target.value);}catch(x){}tunErr('');tunStop();tunStart();});
+ navigator.mediaDevices?.addEventListener?.('devicechange',tunMics);tunMics();
  $('tnAuto').addEventListener('click',()=>{TUN.lock=-1;tunLockUI();if(!TUN.on)tunStart();});
  $('tnRef').addEventListener('click',()=>tunRef());
  $('tnLoop').addEventListener('change',()=>{if($('tnLoop').checked)tunRef();else clearTimeout(TUN.refT);});
