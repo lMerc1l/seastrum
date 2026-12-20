@@ -229,7 +229,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:6px;border
 .kbfb.show{animation:kbf .75s ease-out}
 @keyframes kbf{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
 /* desktop app only */
-body.desk .app{grid-template-columns:minmax(0,1fr) minmax(380px,460px)}
+@media(min-width:901px){body.desk .app{grid-template-columns:minmax(0,1fr) minmax(380px,460px)}}
 body.desk .tabs button{font-size:14px;padding:0 6px}
 body.desk .ask,body.desk #songst,body.desk #fsst{display:none}
 .upd{display:flex;align-items:center;gap:12px;flex:none;margin:0 16px 10px;padding:8px 8px 8px 16px;border-radius:18px;background:var(--sand);color:#20140a;font-weight:700;font-size:15px}
@@ -290,6 +290,9 @@ body .app.collapsed{grid-template-columns:minmax(0,1fr)}
  .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,28,34,.3),rgba(6,28,34,0) 40%,rgba(6,28,34,.3))}
  .brand{left:12px;top:10px}.brand small{display:none}.brand h1{font-size:26px;gap:10px;max-width:calc(100vw - 190px)}.brand p{display:none}
  .brand h1 img{width:38px}
+ .brand,.top{margin-top:env(safe-area-inset-top,0px)}
+ .app{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+ .stage{min-height:calc(320px + env(safe-area-inset-top,0px))}
  .top{right:12px;top:10px}.hud{left:10px;right:10px}
  .panel{overflow:visible;margin-top:10px}
  .pane{overflow:visible}
@@ -300,7 +303,7 @@ body .app.collapsed{grid-template-columns:minmax(0,1fr)}
  .app.collapsed .panel{display:flex}
  .stage.docked .kara{bottom:158px}
 }
-@media(max-width:420px){.hud{gap:6px}.now{padding:8px 10px}.hudr{gap:6px}.chord{grid-template-columns:minmax(0,1fr)}.views button{padding:0 12px}.np .c{font-size:32px}.pat b{font-size:20px}}
+@media(max-width:420px){body.desk .tabs{margin:14px 10px 8px}body.desk .tabs button{font-size:13px;padding:0 4px}.hud{gap:6px}.now{padding:8px 10px}.hudr{gap:6px}.chord{grid-template-columns:minmax(0,1fr)}.views button{padding:0 12px}.np .c{font-size:32px}.pat b{font-size:20px}}
 </style>
 </head>
 <body>
@@ -1455,6 +1458,7 @@ async function tunStart(){if(TUN.on)return;const a=audio();if(!a){tunErr('Sound 
   catch(e){if(!want||e.name==='NotAllowedError')throw e;localStorage.removeItem('uke-mic');TUN.stream=await navigator.mediaDevices.getUserMedia({audio:base});}}
  catch(e){TUN.stream=null;$('tnMsg').textContent='The microphone is off.';
   tunErr(e&&e.name==='NotFoundError'?'No microphone was found. Plug one in (or check that your headset is connected) and press Start again.':
+   e&&(e.name==='NotAllowedError'||e.name==='SecurityError')&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document?'The microphone is blocked. On iPhone, open Settings › Apps › Safari › Microphone (or Settings › Privacy & Security › Microphone), allow it, then press Start again.':
    e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'The microphone is blocked. On Windows, open Settings › Privacy & security › Microphone, turn on “Let desktop apps access your microphone”, then press Start again.':
    'The microphone could not be opened'+(e&&e.message?': '+e.message:'.'));return;}
  if(S.tab!=='tuner'){TUN.stream.getTracks().forEach(t=>t.stop());TUN.stream=null;return;}
@@ -1469,7 +1473,7 @@ function tunTick(now){if(!TUN.on)return;requestAnimationFrame(tunTick);
  {let r=0;const B=TUN.buf;for(let k=0;k<B.length;k+=4)r+=B[k]*B[k];r=Math.sqrt(r/(B.length/4));
   $('tnLvl').style.width=Math.max(0,Math.min(100,(20*Math.log10(r+1e-9)+60)/50*100)).toFixed(0)+'%';
   if(r>.002)TUN.heard=now;
-  if(!TUN.heard&&now-TUN.t0>4000&&$('tnErr').hidden)tunErr(`No sound is reaching the tuner from “${TUN.stream?.getAudioTracks()[0]?.label||'this microphone'}”. Pick another microphone above. If none works, check Windows Settings › System › Sound › Input (the level should move when you speak) and Settings › Privacy & security › Microphone.`);
+  if(!TUN.heard&&now-TUN.t0>4000&&$('tnErr').hidden)tunErr(`No sound is reaching the tuner from “${TUN.stream?.getAudioTracks()[0]?.label||'this microphone'}”. Pick another microphone above. If none works, `+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'check Settings › Privacy & Security › Microphone, and that no other app is using the mic.':'check Windows Settings › System › Sound › Input (the level should move when you speak) and Settings › Privacy & security › Microphone.'));
   else if(TUN.heard&&!$('tnErr').hidden&&$('tnErr').textContent.startsWith('No sound'))tunErr('');}
  const f=now<TUN.refUntil?null:yin(TUN.buf,ac.sampleRate);const card=$('tcard');
  if(f&&f>120&&f<1300){
