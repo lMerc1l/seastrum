@@ -30,6 +30,11 @@ function createWindow() {
     e.preventDefault();
     if (/^https?:/i.test(url)) shell.openExternal(url);
   });
+  // Song export: ask where to save the file, starting in Documents.
+  win.webContents.session.on('will-download', (e, item) => {
+    item.setSaveDialogOptions({ title: 'Save song file', defaultPath: path.join(app.getPath('documents'), item.getFilename()),
+      filters: [{ name: 'Seastrum songs', extensions: ['json'] }] });
+  });
   win.loadURL('app://seastrum/index.html');
 }
 
