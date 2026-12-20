@@ -1390,7 +1390,9 @@ function tap(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.
  const hs=ray.intersectObjects(strings.map(s=>s.hit));
  if(hs.length){const i=hs[0].object.userData.str,c=getChord(shown),f=c?c.f[i]:0;const m=play(i,f);
   $('now').textContent=`${STR[i].n} string · ${f?ORD(f)+' fret':'open'} · ${note(m)}`+(ac?'':' (sound isn\'t available in this browser)');return;}
- const hp=ray.intersectObjects(pick);if(hp.length){showTab('parts');selectPart(hp[0].object.userData.part);}}
+ // tapping a part names it only while the Parts tab is open, so it never gets in the way elsewhere
+ if(S.tab!=='parts')return;
+ const hp=ray.intersectObjects(pick);if(hp.length)selectPart(hp[0].object.userData.part);}
 
 const v3=new T.Vector3(),rm=matchMedia('(prefers-reduced-motion: reduce)');
 function frame(t){requestAnimationFrame(frame);
