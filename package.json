@@ -1,7 +1,7 @@
 {
   "name": "seastrum",
   "productName": "Seastrum",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Learn ukulele by the sea: a 3D ukulele with songs, chords, fingerstyle and a tuner.",
   "main": "main.js",
   "author": "Seastrum",
